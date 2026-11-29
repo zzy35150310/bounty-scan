@@ -133,7 +133,7 @@ def grade(title: str, labels: list[str], repo: str = "") -> tuple[str, str]:
     return "normal", ""
 
 
-def collect(min_amount: int, limit: int, include_hard: bool) -> list[Item]:
+def collect(min_amount: int, limit: int, include_hard: bool, any_amount: bool = False) -> list[Item]:
     seen: set[str] = set()
     out: list[Item] = []
 
@@ -141,7 +141,7 @@ def collect(min_amount: int, limit: int, include_hard: bool) -> list[Item]:
         rows = gh([
             "search", "issues", "--label", tag, "--state", "open",
             "--limit", str(limit), "--sort", "created", "--order", "desc",
-            "--json", "title,url,repository,createdAt,labels",
+            "--json", "title,body,url,repository,createdAt,labels",
         ])
         if rows:
             print(f"  标签 {tag}：{len(rows)} 条")
@@ -151,8 +151,11 @@ def collect(min_amount: int, limit: int, include_hard: bool) -> list[Item]:
                 continue
             seen.add(url)
             title = r.get("title", "")
-            amount = money_of(title)
-            if amount < min_amount:
+            body = (r.get("body") or "")[:800]
+            amount = money_of(title + " " + body)
+            if amount == 0 and not any_amount:
+                continue
+            if amount and amount < min_amount:
                 continue
             labels = [l.get("name", "") for l in (r.get("labels") or [])]
             repo_name = (r.get("repository") or {}).get("nameWithOwner", "")
@@ -171,7 +174,8 @@ def collect(min_amount: int, limit: int, include_hard: bool) -> list[Item]:
 def render_console(items: list[Item]):
     tag = {"easy": "好上手", "normal": "一般　", "hard": "很硬　"}
     for it in items:
-        print(f"[{tag[it.level]}] ${it.amount:<5} {it.created}  {it.repo}")
+        money = f"${it.amount}" if it.amount else "金额未知"
+        print(f"[{tag[it.level]}] {money:<10} {it.created}  {it.repo}")
         print(f"           {it.title}")
         if it.reason:
             print(f"           ({it.reason})")
@@ -233,10 +237,11 @@ def main():
     ap.add_argument("--limit", type=int, default=60, help="每个标签拉多少条")
     ap.add_argument("--md", default="", help="写成 markdown 到这个路径")
     ap.add_argument("--all", action="store_true", help="硬骨头也列出来")
+    ap.add_argument("--any", action="store_true", help="没写金额的也列出来（标为未知）")
     args = ap.parse_args()
 
     print(f"开始扫，门槛 ${args.min}+\n")
-    items = collect(args.min, args.limit, args.all)
+    items = collect(args.min, args.limit, args.all, args.any)
 
     if not items:
         print("没扫到符合条件的，试试 --min 20 或 --all")

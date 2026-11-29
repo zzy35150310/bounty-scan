@@ -1,42 +1,63 @@
 # bounty-scan
 
-从 GitHub 捞带赏金的 open issue，按技术难度分档，让你先看能做的那些。
+**[中文文档](README.zh-CN.md)**
 
-## 解决什么问题
+Find GitHub issues that actually pay, sorted by how hard they are.
 
-GitHub 上挂着钱的 issue 不少，但翻起来很折磨：一页二十条，十九条是 WASM 内存布局、WGSL 着色器精度、编译器 codegen。对刚上手的人，翻半小时一条能做的都没有。
+## The problem
 
-这个脚本把带赏金标签的 issue 全捞回来，按难度分三档，先把硬骨头筛掉：
+Open bounties on GitHub are easy to find and painful to read. Twenty per page, nineteen of them are WASM memory layout, WGSL shader precision, or compiler codegen. You scroll for half an hour and nothing is within reach.
 
-- **好上手**：文档、翻译、CSS、测试、小重构
-- **一般**：普通业务代码
-- **很硬**：编译器、密码学、共识层、ZKP、SIMD
+This script pulls every open issue carrying a bounty label and sorts them into three buckets, throwing the hard stuff to the bottom:
 
-## 用法
+- **easy** — docs, i18n, CSS, tests, small refactors
+- **normal** — ordinary application code
+- **hard** — compilers, cryptography, consensus, ZKP, SIMD
 
-需要 [GitHub CLI](https://cli.github.com/) 并已 `gh auth login`。
+One more thing it surfaced while I was building it: **many issues tagged `bounty` have no money attached at all.** People use the label as a plain tag. That is why `--any` exists — it lists those too, marked `amount unknown`, so you see the whole picture instead of a filtered lie.
+
+## Install
+
+Requires [GitHub CLI](https://cli.github.com/), authenticated once:
 
 ```bash
-python3 bounty_scan.py                  # 默认 $50 起
-python3 bounty_scan.py --min 20         # 降到 20 美元
-python3 bounty_scan.py --all            # 硬骨头也列出来
-python3 bounty_scan.py --md out.md      # 同时写一份 markdown 报告
+gh auth login
 ```
 
-## 输出长什么样
+Python 3.9+. No third-party packages.
+
+## Usage
+
+```bash
+python3 bounty_scan.py                    # $50 and up
+python3 bounty_scan.py --min 20           # lower the bar
+python3 bounty_scan.py --any              # include issues with no stated amount
+python3 bounty_scan.py --all              # include the hard ones
+python3 bounty_scan.py --md report.md     # write a markdown report too
+```
+
+## Output
+
+Real run, `--any --limit 30`:
 
 ```
 开始扫，门槛 $50+
 
-  标签 bounty：40 条
-  标签 💎 Bounty：40 条
+  标签 bounty：30 条
+  标签 💎 Bounty：30 条
 
-[好上手] $80    2026-11-20  someone/docs-site
-           Fix broken links in getting-started guide
-           (属于 docs 类)
-           https://github.com/someone/docs-site/issues/12
+[好上手] 金额未知    2026-11-27  hanzoai/docs
+           [Intern] Copy-paste audit of Getting Started, Self-Hosting,
+           Mobile, Desktop & OSS Onboarding guides
+           (属于 guide 类)
+           https://github.com/hanzoai/docs/issues/26
 
-[很硬　] $225   2026-11-27  IES-BoilerRoom/wasm-component-canonical-abi
+[好上手] 金额未知    2026-11-28  odiseo159-beep/mergit-demo
+           Add formatDeadline: 1796447642 → "Dec 5, 2026, 05:14 UTC"
+           (属于 format 类)
+           https://github.com/odiseo159-beep/mergit-demo/issues/62
+
+[很硬　] $225       2026-11-27  IES-BoilerRoom/wasm-component-canonical-abi
            Verify zero-reallocation UTF-8 frame lifting
            (涉及 wasm)
            https://github.com/IES-BoilerRoom/wasm-component-canonical-abi/issues/2
@@ -45,105 +66,104 @@ python3 bounty_scan.py --md out.md      # 同时写一份 markdown 报告
 共 2 条，好上手 1 条
 ```
 
+## Before you start
+
+Four checks, in order:
+
+1. **Does the issue have reproduction steps?** No steps means the author has not thought it through. Skip.
+2. **Is anyone already on it?** A claimed issue or an open PR means walk away.
+3. **How is the money paid?** Algora, Polar, or the maintainer directly — all normal. If it is unclear, ask in the issue before writing code.
+4. **Does the test suite pass on a clean fork?** `pytest` or `npm test` green first. Otherwise you cannot tell your bug from theirs.
+
+Watch for repo names containing `e2e-verify`, `demo`, or `test`. Those are pipelines testing the bounty flow itself; the money is usually not real.
+
 ---
 
-# 附：网上赚钱的完整链路
+# Appendix: the money chain nobody explains
 
-脚本只是帮你找到"有钱赚的活儿"。真正的难点在后面两件事：**怎么把活干成**、**怎么把钱收进来**。下面把这两条链路摊开讲。
+Finding the work is the easy part. Two harder questions follow: **can you actually do it**, and **can you actually get paid**. Collected from doing it, mostly the hard way.
 
-## 一、活儿从哪来
+## 1. Where the work comes from
 
-### A 类：钱从平台出，规则公开
+### Paid by platforms, rules public
 
-平台自己掏钱买你的劳动或成果，流程写在明面上，不用求人。
-
-| 类型 | 具体在哪 | 门槛 | 见钱周期 |
+| Type | Where | Who can join | Time to cash |
 |---|---|---|---|
-| 开源悬赏 | [Algora](https://algora.io/bounties)、[Polar](https://polar.sh)、GitHub `bounty` 标签 | 会写代码 | 1 周 - 1 个月 |
-| 漏洞赏金 | [HackerOne](https://hackerone.com)、[Immunefi](https://immunefi.com)、[Bugcrowd](https://bugcrowd.com)、[补天](https://www.butian.net) | 多数要 18 岁实名 | 2 周 - 2 个月 |
-| 内容分成 | 创游世界作者分成、B站创作激励、公众号流量主 | 作品要有人看 | 1 - 3 个月 |
-| 数据标注 | 各家大厂众包平台 | 实名 | 当天到一周 |
+| Open source bounties | [Algora](https://algora.io/bounties), [Polar](https://polar.sh), GitHub `bounty` label | Anyone with a GitHub account | 1 week – 1 month |
+| Bug bounties | [HackerOne](https://hackerone.com), [Immunefi](https://immunefi.com), [Bugcrowd](https://bugcrowd.com) | Mostly 18+ with KYC | 2 weeks – 2 months |
+| Creator revenue share | Game UGC platforms, video platforms | A product people use | 1 – 3 months |
+| Data annotation | Vendor crowd platforms | Usually ID verification | Same day – 1 week |
 
-**这几类里，开源悬赏是唯一"不用成年、不用实名、不用本金"的**——只要 GitHub 账号，而 GitHub 注册只要邮箱。
+Open source bounties are the only category with **no age gate, no ID check, no upfront cost** — a GitHub account is the whole requirement.
 
-### B 类：钱从客户出，一对一
+### Paid by clients, one to one
 
-你干活，客户直接付你。**这类最实际，但需要自己找客户。**
+You do the work, the client pays you. Most reliable, but you have to find them.
 
-- 代做：PPT、简历、剪辑、排版、翻译
-- 技术：修电脑、装系统、帮人做小工具
-- 教学：辅导、陪练、教软件
-- 线下：遛狗、跑腿、看孩子、搬东西
+- Deliverables: slide decks, resumes, editing, layout, translation
+- Technical: fixing computers, small tools, scripts, scrapers
+- Teaching: tutoring, coaching, software walkthroughs
 
-**这类不需要任何账号认证**，微信转账或现金就完事。缺点是收入不稳定，得自己开口找人。
+No account verification needed. Cash or a direct transfer.
 
-### C 类：钱从流量出
+### Paid by traffic
 
-做内容攒粉丝，靠广告或带货。周期 3-6 个月起，成功率低，不适合急用钱。
+Build an audience, monetize with ads or commerce. Three to six months before anything, low hit rate. Not for money you need soon.
 
----
+## 2. Getting the money in
 
-## 二、钱怎么收进来
+This is the part that stops people. **Collecting is harder than earning.**
 
-这一节是真正的坎。**收钱比赚钱难**，尤其在国内。
+### Local currency, direct
 
-### 1. 人民币，直接到账
-
-| 方式 | 要什么 | 限制 |
+| Method | Requires | Catch |
 |---|---|---|
-| 微信零钱 | 微信实名（身份证 + 人脸，16 岁以上可自助完成） | 未满 16 岁不能开通 |
-| 支付宝余额 | 支付宝实名（同上） | 同上 |
-| 银行卡 | 本人身份证 + 银行开户 | 未满 16 岁要监护人陪同 |
-| **父母微信/支付宝代收** | 父母配合 | 钱进他们账上，得再转给你 |
-| **现金** | 什么都不用 | 只能线下，学生之间最常用 |
+| WeChat Pay balance | Real-name verification (ID + liveness) | 16+ to self-verify |
+| Alipay balance | Same | Same |
+| Bank card | Own ID, branch visit | Under 16 needs a guardian |
+| A guardian's account | Their cooperation | Money lands with them first |
+| Cash | Nothing | In person only |
 
-**结论**：没成年、没银行卡的情况下，只有"父母代收"和"现金"两条路。这是法规问题，不是技术问题。
+If you are under 16 without a bank card, **guardian account or cash are the only options**. That is regulation, not a technicality.
 
-### 2. 美元，跨境进国内
+### Foreign currency, cross-border
 
-这条路每一环都要过 KYC（身份核验），把流程列清楚：
+Every rail here runs KYC. The chain:
 
-**第一步：注册收款工具**
+**Step 1 — a receiving account**
 
-| 工具 | 注册要什么 | 缺点 |
+| Service | Signup | Catch |
 |---|---|---|
-| [PayPal](https://www.paypal.com) | 邮箱可先注册，**提现前必须绑卡 + 身份验证** | 未验证账户余额容易被冻结；全球协议都写 18 岁以上 |
-| [万里汇 WorldFirst](https://www.worldfirst.com.cn) | 身份证 + 商户资质 | 只收电商货款（亚马逊、eBay），不收赏金 |
-| [Wise](https://wise.com) | 身份证 + 地址证明 | 国内开户限制多 |
-| 银行电汇（SWIFT） | 本人银行卡 + 接收行信息 | 手续费 $15-30，3-7 个工作日 |
+| [PayPal](https://www.paypal.com) | Email works, **withdrawal needs a linked card and ID** | Unverified balances get frozen easily; terms require 18+ worldwide |
+| [Wise](https://wise.com) | ID + proof of address | Limited availability in some regions |
+| Bank wire (SWIFT) | Own bank account | $15–30 in fees, 3–7 business days |
 
-**第二步：平台打款**
+**Step 2 — the platform pays out**
 
-HackerOne、Immunefi 这些平台的付款方式：
+HackerOne and Immunefi pay via PayPal, bank wire (Currencycloud), or USDC/BTC to a wallet.
 
-- **PayPal** —— 最常用
-- **银行电汇（Currencycloud）** —— 直接进银行卡
-- **USDC / BTC 加密货币** —— 打进钱包地址
+**Step 3 — converting crypto**
 
-**第三步：变现**
-
-加密货币到手之后，要变成人民币：
-
-| 方式 | 要什么 | 风险 |
+| Route | Requires | Risk |
 |---|---|---|
-| 中心化交易所（币安、欧易、Gate） | 18 岁 KYC + 身份证 + 人脸 | 未成年注册违反协议，账号会封 |
-| 去中心化交易所（Uniswap 等） | 不用实名 | **只能币换币，换不出人民币** |
-| 场外交易（找人买你的币） | 可选 | 假付款截图、黑钱冻卡，新手最容易被骗 |
+| Centralized exchange (Binance, OKX) | 18+ KYC, ID, liveness | Underage accounts get banned |
+| Decentralized exchange (Uniswap and friends) | Nothing | **Swaps coins only — cannot produce fiat** |
+| Over-the-counter with a stranger | Nothing | Fake payment screenshots, tainted funds, frozen accounts |
 
-**核心事实**：能绕开实名的只有"钱包地址"这一段。**一旦想变成人民币，必然进入实名体系**，转几道都一样——每一家都是持牌机构，受同一套反洗钱法规约束。
+The one honest summary: **the wallet address is the only step free of identity checks. The moment you want local currency, you enter the regulated system, and no number of hops changes that** — every intermediary is a licensed institution under the same AML rules.
 
-### 3. 加密钱包怎么弄
+## 3. Setting up a crypto wallet
 
-钱包本身不需要任何身份——它就是一串密钥。两种用法：
+A wallet is just a keypair. No identity involved.
 
-**A. 用现成 App（推荐新手）**
+**Option A — an app**
 
-- [Trust Wallet](https://trustwallet.com) —— 手机装，创建钱包后给你 12 个单词（助记词）
-- [MetaMask](https://metamask.io) —— 浏览器扩展或手机 App，以太坊生态最通用
+- [Trust Wallet](https://trustwallet.com) — mobile, creates a 12-word recovery phrase
+- [MetaMask](https://metamask.io) — browser extension or mobile, the Ethereum standard
 
-流程：装 App → 创建新钱包 → **把 12 个助记词抄在纸上** → 收好
+Install, create a new wallet, **write the 12 words on paper**, store it away from the device.
 
-**B. 自己生成（适合放进脚本里）**
+**Option B — generate it yourself**
 
 ```bash
 pip install eth-account
@@ -153,177 +173,136 @@ pip install eth-account
 from eth_account import Account
 Account.enable_unaudited_hdwallet_features()
 acct, mnemonic = Account.create_with_mnemonic(num_words=12)
-print("助记词:", mnemonic)
-print("地址:", acct.address)
+print("phrase :", mnemonic)
+print("address:", acct.address)
 ```
 
-**助记词 = 钱本身。** 谁拿到谁就能转走，丢了永远找不回，没有客服。别截图、别存手机、别发给任何人（包括帮你干活的 AI）。
+**The recovery phrase is the money.** Whoever reads it can move everything. Lose it and it is gone — there is no support desk. Never screenshot it, never store it on the phone, never send it to anyone, including an AI assistant.
 
-**收钱时注意网络**：USDC 在以太坊主网、Arbitrum、Base、Polygon 都有，转账时选对网络。选错了链，钱会卡住。
+**Mind the network.** USDC exists on Ethereum mainnet, Arbitrum, Base, and Polygon. Sending on the wrong chain strands the funds.
 
 ---
 
-## 三、优秀的开源工具（都验证过）
+## 4. Tools worth knowing
 
-### 浏览器自动化
+All verified live; star counts read at the time of writing.
 
-| 项目 | 星数 | 干什么 |
+### Browser automation
+
+| Project | Stars | What it does |
 |---|---|---|
-| [microsoft/playwright](https://github.com/microsoft/playwright) | 101k | 微软出品，浏览器自动化的事实标准 |
-| [browser-use/browser-use](https://github.com/browser-use/browser-use) | 122k | 让 AI 直接操作浏览器，说人话就行 |
-| [browserbase/stagehand](https://github.com/browserbase/stagehand) | 26k | AI 原生浏览器 SDK，TypeScript |
-| [unclecode/crawl4ai](https://github.com/unclecode/crawl4ai) | 88k | 专为 LLM 优化的爬虫，网页转干净 markdown |
-| [Kaliiiiiiiiii-Vinyzu/patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) | 5.3k | **反检测版 Playwright**，绕 Cloudflare 和指纹识别 |
-| [daijro/camoufox](https://github.com/daijro/camoufox) | 14k | 反检测 Firefox，指纹伪装更彻底 |
+| [microsoft/playwright](https://github.com/microsoft/playwright) | 101k | The standard. Multi-browser, auto-waiting, a11y snapshots |
+| [browser-use/browser-use](https://github.com/browser-use/browser-use) | 122k | Lets an LLM drive a browser in plain language |
+| [browserbase/stagehand](https://github.com/browserbase/stagehand) | 26k | AI-native browser SDK, TypeScript |
+| [unclecode/crawl4ai](https://github.com/unclecode/crawl4ai) | 88k | Crawler tuned for LLM input, pages to clean markdown |
+| [Kaliiiiiiiiii-Vinyzu/patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) | 5.3k | **Patched Playwright** — survives Cloudflare and fingerprinting checks |
+| [daijro/camoufox](https://github.com/daijro/camoufox) | 14k | Anti-detect Firefox, heavier fingerprint spoofing |
 
-**反检测那两个是真的有用**。普通自动化在 Cloudflare 前面基本活不下来，这两个是专门改过指纹的。
+The last two matter more than they look. Stock automation dies at Cloudflare within minutes; these are built to not.
 
-### Agent 框架
+### Agents
 
-| 项目 | 星数 | 干什么 |
+| Project | Stars | What it does |
 |---|---|---|
-| [All-Hands-AI/OpenHands](https://github.com/All-Hands-AI/OpenHands) | 95k | 开源 AI 软件工程师，能自己写代码改 bug |
-| [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) | 92k | MCP 官方服务器合集，接各种外部工具 |
+| [All-Hands-AI/OpenHands](https://github.com/All-Hands-AI/OpenHands) | 95k | Open source software engineer agent |
+| [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) | 92k | Reference MCP servers for wiring tools into models |
 
-### 安全 / 漏洞
+### Security
 
-| 项目 | 干什么 |
+| Project | Use |
 |---|---|
-| [swisskyrepo/PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) | Web 漏洞 payload 大全，做赏金必备 |
-| [projectdiscovery/nuclei](https://github.com/projectdiscovery/nuclei) | 模板化漏洞扫描，几千个现成模板 |
-| [projectdiscovery/subfinder](https://github.com/projectdiscovery/subfinder) | 子域枚举 |
-| [OJ/gobuster](https://github.com/OJ/gobuster) | 目录爆破 |
+| [swisskyrepo/PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) | Web payload reference |
+| [projectdiscovery/nuclei](https://github.com/projectdiscovery/nuclei) | Template-driven vulnerability scanning |
+| [projectdiscovery/subfinder](https://github.com/projectdiscovery/subfinder) | Subdomain enumeration |
+| [OJ/gobuster](https://github.com/OJ/gobuster) | Directory brute forcing |
 
 ---
 
-## 四、判断该不该做
+## 5. Six ways AI actually earns
 
-脚本只管筛，做之前自己过一遍：
+Bounties are one path, slow and uncertain. AI can do far more than write code. Ordered by how fast money appears.
 
-1. **看复现步骤**。issue 正文里没写怎么复现的，跳过——作者自己都没想清楚。
-2. **看评论区**。已经有人认领或者开了 PR 的，别抢。
-3. **确认钱怎么付**。Algora、Polar、项目方直接转账，都是正常的；说不清渠道的先在 issue 里问一句。
-4. **先跑通测试再动代码**。fork 下来，`pytest` 或 `npm test` 能过，才有资格改。
+First, the thing every "passive income" pitch hides: **AI does not earn anything on its own.** The only real model is **AI does 80% of the work, you do the remaining 20% — the client contact and the delivery.** The money comes from a client or a platform, never from the model.
 
-## 五、骗局长什么样
+### 1. Content production (fastest — same day)
 
-见到这些立刻走：
+Clients: students, small shops, office workers. The ask is always "make me something presentable."
 
-- 收益承诺具体到数字（"日入 300"、"月入过万"）
-- 先晒别人的收入截图
-- 强调"名额有限"、"今天最后一天"
-- 要你拉人（多级返佣）
-- 用"内部渠道"、"灰色"、"擦边"这种词
-- 客服只肯私聊，不公开说明流程
-- **要先垫钱的，一律是骗子**
-
-## 六、用 AI 赚钱的六条路
-
-赏金是一条路，但它周期长、不确定性大。AI 能干的活远比写代码广，下面这六条按"多久能见到钱"排。
-
-先说清楚一件事：**AI 自己不会赚钱。** 所有"挂机躺赚"的说法都是骗人的。真实的模式只有一种——**AI 干 80% 的活，你干剩下 20% 的对接和交付**，钱从客户或平台手里出。
-
-### 1. AI 内容代做（最快，当天能开张）
-
-**客户是谁**：学生、小商家、职场人。需求永远是"帮我做个能看的东西"。
-
-| 做什么 | 市场价 | AI 干什么 | 你干什么 |
+| Deliverable | Typical price | AI does | You do |
 |---|---|---|---|
-| PPT 代做 | 50-200 / 份 | 出初稿、排版、配图 | 问清需求、改到满意 |
-| 简历优化 | 30-80 / 份 | 改写措辞、调整结构 | 判断岗位匹配度 |
-| 文案 / 小红书笔记 | 20-100 / 条 | 批量生成初稿 | 挑出能用的、调语气 |
-| 图片 / 海报 | 10-50 / 张 | 出图 | 挑图、改细节 |
-| 短视频脚本 | 50-200 / 条 | 写分镜 | 判断节奏 |
+| Slide deck | $10–40 | Draft, layout, imagery | Clarify requirements, revise until accepted |
+| Resume rewrite | $5–15 | Rewording, structure | Judge fit against the role |
+| Marketing copy | $3–15 per piece | Bulk first drafts | Pick the usable ones, fix the voice |
+| Images / posters | $2–8 each | Generate | Select, adjust |
 
-**门槛**：0 元。免费 AI 就够用，客户看不到你用什么做的。
+Cost to start: zero. Free tiers are enough; the client cannot tell what tool you used.
 
-**关键**：交付速度和改稿态度决定复购，不是技术水平。同样质量的两个人，24 小时交付的那个接单接到手软。
+**Delivery speed and willingness to revise drive repeat business, not skill.** Two people of equal quality — the one who ships in 24 hours gets the referrals.
 
-### 2. AI 编程接单
+### 2. Small coding jobs
 
-**客户**：小商家、个人、学生。他们要的是"能跑就行"，不关心代码写得多漂亮。
+Clients want "something that runs," not elegant code.
 
-| 做什么 | 市场价 |
+| Job | Typical price |
 |---|---|
-| 小工具 / 脚本（批处理、格式转换） | 50-300 |
-| 爬虫（抓数据、监控价格） | 100-500 |
-| 微信小程序（简单功能） | 300-1500 |
-| Excel 自动化（VBA / Python） | 100-500 |
-| 网页（单页、落地页） | 200-800 |
+| Script (batch rename, format conversion) | $10–50 |
+| Scraper (price monitoring, data collection) | $15–80 |
+| Simple mini-app | $50–200 |
+| Spreadsheet automation | $15–80 |
 
-**门槛**：能把自己的需求说清楚。代码让 AI 写，你负责验证它真能跑。
+The requirement is being able to state the problem clearly. AI writes it; you verify it runs.
 
-### 3. 帮人做自动化
+### 3. Automation for small businesses
 
-这块最容易被忽略，但需求极大——**每个小店主、行政、财务手里都有一堆天天重复的活**。
+The most overlooked market. **Every small shop owner, admin, and bookkeeper has hours of weekly repetition.**
 
-- 每天手动改一百个文件名 → 一个脚本解决
-- 每周手动整理销售表 → 自动汇总
-- 每天手动发固定内容到几个群 → 定时任务
-- 把纸质表格录进电脑 → OCR + 批量处理
+- Renaming a hundred files by hand → one script
+- Manually consolidating sales sheets → automatic rollup
+- Posting the same update to five groups daily → scheduled job
+- Typing paper forms into a computer → OCR plus batch processing
 
-**定价**：按"帮他省了多少时间"算，100-500 一个项目。
+Price by time saved: $15–80 per job.
 
-**怎么找客户**：问身边开店的人、做行政的亲戚，一句"你每天有什么重复的活"就能挖出来。
+**How to find them:** ask anyone who runs a shop or does admin work, "what do you retype every day?" The list writes itself.
 
-### 4. AI 数据标注 / RLHF
+### 4. Data annotation and RLHF
 
-AI 公司需要人来教模型"哪个回答更好"，这类活一直在招人。
+Model labs need humans to rank outputs. Steady demand.
 
-| 平台 | 时薪 | 语言 |
+| Platform | Rate | Language |
 |---|---|---|
-| [Outlier](https://outlier.ai) | $15-25 | 英文 |
-| [DataAnnotation](https://dataannotation.tech) | $20+ | 英文 |
-| 国内众包平台 | 15-30 元 | 中文 |
+| [Outlier](https://outlier.ai) | $15–25/hr | English |
+| [DataAnnotation](https://dataannotation.tech) | $20+/hr | English |
 
-**门槛**：英文读写、耐心。**这是"时间换钱"，不是杠杆**，只适合过渡。
+This trades hours for money with no leverage. Fine as a bridge, not as a plan.
 
-### 5. 做小产品
+### 5. Ship a small product
 
-上限最高，周期最长。
+Highest ceiling, longest road. UGC game platforms with revenue share, small utilities, browser extensions, open source plus sponsorship.
 
-- **创游世界**：做游戏传上去，作者按月分成（满 100 元可提现）
-- **微信小程序**：做一个解决小需求的工具
-- **浏览器插件**：Chrome 商店，解决一个具体痛点
-- **开源项目 + 赞助**：GitHub Sponsors
+Most of them get no users. But the build cost with AI is near zero, so the expected value of trying five is different from before.
 
-**现实**：绝大多数没人用。但做出来成本几乎为零（AI 帮你写），可以多试几个。
+### 6. Teach the tools
 
-### 6. 教别人用 AI
+Far more people cannot use AI than you think, and they pay.
 
-不会用 AI 的人比你想的多得多，而且愿意付钱。
+- One-on-one: $10–50/hr
+- Setting up tools for someone and showing them how to prompt: $15–50
+- Small group session: $70–300
 
-- 一对一教：50-200 / 小时
-- 帮人配置 AI 工具（装、调、教怎么问）：100-300 / 次
-- 给公司做内训：500-2000 / 场
-
-**门槛**：你比他懂就行，不需要是专家。
+You do not need to be an expert. You need to be ahead of the person paying.
 
 ---
 
-### AI 赚钱的三个真相
+### Three things that are actually true
 
-**一、AI 不产生需求，只降低交付成本。**
-客户不会因为你有 AI 就付钱，他们只为"我的问题被解决了"付钱。
+**AI creates no demand; it lowers the cost of delivery.** Nobody pays because you have a model. They pay because their problem disappeared.
 
-**二、竞争不在技术，在交付。**
-会用 AI 的人越来越多，但能做到"当天给、改到你满意、不玩消失"的人很少。这三件事比 prompt 写得好重要一百倍。
+**The competition is delivery, not technique.** More people can prompt every month. Very few ship same-day, revise without arguing, and do not vanish. That beats clever prompting every time.
 
-**三、先收钱再干活。**
-定金 50%，这是行业惯例，不是不信任——是保护双方。上来就要全款的客户，和做完才付钱的客户，都会让你难受。
+**Take the deposit first.** Fifty percent up front is standard practice, not distrust — it protects both sides. Clients who refuse any deposit and clients who pay only on completion will both cost you.
 
 ---
-
-## 七、注意
-
-- 有些仓库名带 `e2e-verify`、`demo`、`test`，那是验证赏金流程用的，钱可能不是真的
-- 金额是从标题里正则抠出来的，可能有误，以 issue 正文为准
-- 这个脚本只读 GitHub 公开 API，不需要 token 也能跑（有 `gh` 登录速度更快）
-- 本文里的收款渠道信息写于 2026 年 11 月，政策会变，动手前自己去官网核对
-
-## 环境
-
-Python 3.9+，只用标准库加 `gh` 命令行。
 
 ## License
 
