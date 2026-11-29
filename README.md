@@ -294,6 +294,81 @@ You do not need to be an expert. You need to be ahead of the person paying.
 
 ---
 
+### 7. Freelance platforms abroad
+
+[Fiverr](https://www.fiverr.com) and [Upwork](https://www.upwork.com) are where the same work sells for 5–10x the local price, because the buyer's cost of living is different.
+
+| What | Typical price | Note |
+|---|---|---|
+| Logo / simple brand kit | $20–80 | AI generates variants, you curate |
+| Short video edit | $30–150 | AI cuts and captions, you keep rhythm |
+| Voice-over | $10–50 per 100 words | AI voice, you fix pronunciation |
+| Data cleanup in a spreadsheet | $20–100 | |
+| Translation, EN↔CN | $0.03–0.10 per word | AI drafts, you correct nuance |
+
+The barrier is not skill, it is **the proposal**. Most gigs are won or lost before any work is shown. AI writes a customized proposal per listing in two minutes; that is the actual unlock.
+
+Payout needs PayPal or a bank account, which means 18+ effectively.
+
+### 8. Video and audio production
+
+Short-form video is the highest-volume demand in this category right now.
+
+- Cutting long recordings into clips: AI transcribes and finds the good parts, you judge what is worth posting
+- Subtitles in multiple languages: AI does 95%, you fix the terms that matter
+- Product videos for small shops: script, voice, edit
+- Podcast cleanup: noise removal, filler-word cutting
+
+Price per finished minute: $5–30. A small shop that needs ten clips a month is a repeating client, which matters more than any single job.
+
+### 9. Technical writing
+
+Every project with an API needs documentation and almost none of them want to write it.
+
+| Deliverable | Price |
+|---|---|
+| README rewrite | $30–100 |
+| API reference cleanup | $100–400 |
+| Tutorial / getting-started guide | $80–300 |
+| Changelog and release notes, ongoing | $50–200/month |
+
+AI drafts from the source code; you verify every example actually runs. **That verification is the whole value** — generated docs that do not work are worse than none, and clients learn that fast.
+
+### 10. Small AI products
+
+Not a startup — a tool that solves one narrow thing.
+
+- A browser extension for one repetitive web task
+- A small app that turns a spreadsheet into charts
+- A chat interface wired to a specific document set
+- Automation scripts sold as a package
+
+Distribution is the hard part, not building. Pick a place where your buyers already gather and build for that place specifically.
+
+### 11. E-commerce support
+
+Small sellers drown in the parts that are not selling.
+
+- Product listings: titles, bullets, descriptions in the platform's style
+- Main images: AI background removal and compositing
+- Review analysis: cluster what buyers complain about
+- Competitor monitoring: scrape and diff prices weekly
+
+Charge per SKU batch: $30–150. Sellers measure everything in conversion rate, so show a before and after.
+
+### 12. Game mods and assets
+
+If you can build games, the modding scene pays in small consistent amounts.
+
+- Texture and model replacements for existing games
+- Level or map packs
+- Asset packs sold on marketplaces
+- Commissioned character art for other creators
+
+Small amounts, high volume, and the buyers are peers who accept informal payment.
+
+---
+
 ### Three things that are actually true
 
 **AI creates no demand; it lowers the cost of delivery.** Nobody pays because you have a model. They pay because their problem disappeared.
