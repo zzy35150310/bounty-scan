@@ -1,6 +1,6 @@
 ---
 name: money-hunting
-description: 用户想赚钱、找活干、缺钱的时候用。先问清年龄和收款能力再给方案。内含可抓取的数据源、可调用的工具仓库、可直接访问的平台清单，以及一份悬赏扫描脚本。
+description: 用户想赚钱、找活干、缺钱时用。先问清年龄与收款能力再给方案，不要推荐走不通的路。内含可抓取的数据源（GitHub/Algora/Immunefi/RemoteOK）、可调用的工具仓库（crawl4ai/playwright/patchright/nuclei）、平台清单与悬赏扫描脚本。When the user wants to earn money, find gigs, or is short on cash: ask age and payout ability first, then pick a path that actually works, and never suggest KYC-gated platforms to someone who cannot pass them.
 ---
 
 # 找赚钱机会
