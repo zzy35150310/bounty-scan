@@ -147,19 +147,11 @@ json yaml toml config lint format prettier accessibility aria alt text
 log message error message unused deprecat rename refactor test coverage
 ```
 
-## 2.2 Algora
+## 2.2 Algora（已转型，别再推）
 
-**地址**：https://algora.io/bounties
+**状态：2026-11-30 实测，`algora.io/bounties` 返回 404，站点已转型为工程师猎头**，首页写的是 "HIRE YOUR COMPETITORS' BEST ENGINEERS"，不再做开源悬赏。
 
-**特点**：专门做开源悬赏的平台，钱由平台托管，做完提交 PR 通过审核后打款。
-
-**怎么抓**：页面是 SPA，curl 拿不到数据。要用 playwright / patchright 渲染后抓，或者：
-
-```
-https://algora.io/bounties?status=open&sort=reward
-```
-
-**付款**：平台托管，通过 Stripe 或 USDC 打款。要绑账户。
+旧教程里推荐 Algora 的都过时了。
 
 ## 2.3 Polar
 
@@ -241,6 +233,56 @@ items.sort(reverse=True)
 所以选项目顺序是：`kyc: false` → **`0 credits`** → 赏金高的 → 有 websites_and_applications scope 的。
 
 **Studio 是坑**：申请之后要 24 小时内买 300 credits（$300）才能用。没钱别碰。
+
+## 2.5b 实测记录：2026-11-30 这次找活的全过程
+
+写在这里，省得下次重复踩。
+
+### PayPal 国际版注册
+
+走完了：美区注册页 → 选 United States → 填邮箱密码。
+
+**卡在三处**：
+
+1. 填了邮箱后提示 **"Welcome back! We found an existing account"** —— 这个邮箱注册过
+2. 转密码重置，提交后跳到 `authflow/verification-failed`
+3. 页面写 **"We're having trouble making sure it's you"** —— 风控拦了
+
+**触发风控的三个因素**：代理 IP（非住宅）、全新浏览器指纹、中国邮箱。
+
+**结论**：PayPal 国际版在代理环境下注册或找回，大概率过不了风控。就算过了，提现要当地银行账户。
+
+### GitHub bounty 标签的实际情况
+
+扫了 5 个标签共 185 条：
+
+- 标题带金额：5 条
+- 正文带金额：再加几条
+- 剩下全没标金额
+
+抽查 `odiseo159-beep/mergit-demo` 的 $50 任务，正文写着：
+
+> Anyone can fund this issue with **free test ETH** from faucet.giwa.io (**it has no real value**)
+
+**测试网假钱。** 仓库名带 `mergit-demo`、赛季节奏（"Season 0 runs Nov 21 to Nov 28"），都是测试项目。
+
+**判据**：正文出现 `faucet`、`testnet`、`no real value`、`points`、`leaderboard` 的，基本都是假钱。
+
+### 真给钱的长什么样
+
+`IES-BoilerRoom/wasm-component-canonical-abi` 那类：标题直接写 `Reward $225 USDC`，有具体技术要求，仓库是真项目。**代价是门槛高**，新手碰不了。
+
+### 这一轮的结论
+
+对"未成年 + 无银行卡"的人：
+
+| 环节 | 能不能过 |
+|---|---|
+| 找到活 | 能 |
+| 干成活 | 能 |
+| 钱打进来 | **不能** |
+
+**卡点不在赚钱，在收款。** 任何跨境平台的钱最终都要落到实名账户上，这是全链路唯一绕不过的环节。
 
 ## 2.6 Bugcrowd
 
